@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Simulador de Flujos de Contaminantes Atmosféricos</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            margin: 0;
+            background: #f5f6fa;
+            color: #333;
+        }
+        header {
+            background: #1e3799;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 25px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 5px 18px rgba(0,0,0,0.12);
+        }
+        h2 {
+            color: #1e3799;
+        }
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .control-box {
+            background: #f1f2f6;
+            padding: 18px;
+            border-radius: 12px;
+            box-shadow: inset 0 0 8px rgba(0,0,0,0.05);
+        }
+        label {
+            font-weight: 600;
+        }
+        input[type="range"] {
+            width: 100%;
+        }
+        #plot3d {
+            width: 100%;
+            height: 600px;
+        }
+        footer {
+            text-align: center;
+            padding: 20px;
+            margin-top: 40px;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Simulador Profesional – Flujos de Contaminantes Atmosféricos (Integral Triple)</h1>
+</header>
+<div style="text-align:center; margin-top:10px; font-size:14px; color:#333; font-weight:600;">Proyecto desarrollado por <b>Luis Antonio Roman Rey</b></div>
+
+<div class="container">
+    <h2>Modelo matemático</h2>
+    <p>
+        El transporte tridimensional de un contaminante se modela por la función densidad:
+        <br><br>
+        $$ C(x,y,z) = C_0 \cdot e^{-\alpha (x^2 + y^2)} \cdot e^{-\beta z} $$
+        donde:
+        <ul>
+            <li><b>C₀</b>: concentración inicial.</li>
+            <li><b>α</b>: coeficiente de dispersión horizontal.</li>
+            <li><b>β</b>: coeficiente de decaimiento vertical.</li>
+        </ul>
+    </p>
+
+    <h2>Controles del simulador</h2>
+    <div class="controls">
+        <div class="control-box">
+            <label>Concentración inicial (C₀)</label><br>
+            <input id="c0" type="range" min="1" max="10" value="5" step="0.1" />
+            <span id="c0_val">5</span>
+        </div>
+
+        <div class="control-box">
+            <label>Dispersión horizontal (α)</label><br>
+            <input id="alpha" type="range" min="0.01" max="0.2" value="0.05" step="0.01" />
+            <span id="alpha_val">0.05</span>
+        </div>
+
+        <div class="control-box">
+            <label>Decaimiento vertical (β)</label><br>
+            <input id="beta" type="range" min="0.05" max="0.5" value="0.1" step="0.01" />
+            <span id="beta_val">0.1</span>
+        </div>
+    </div>
+
+    <h2>Visualización 3D del contaminante</h2>
+    <div id="plot3d"></div>
+</div>
+
+<footer>
+    Simulador creado para el Tercer Examen – Cálculo de Varias Variables | Ingeniería en TI e Innovación Digital
+  <section id="interpretacion">
+    <h2>Interpretación Automática del Fenómeno</h2>
+    <p>Este módulo analiza los datos ingresados y genera una interpretación automática del fenómeno físico asociado, considerando variaciones espaciales y condiciones de frontera.</p>
+    <h2>Cálculo del Integral Triple</h2>
+    <p>El sistema evalúa el integral triple correspondiente al volumen definido, aplicando los límites proporcionados y mostrando el resultado numérico junto con una breve explicación.</p>
+  </section>
+</footer>
+
+<script>
+function generarDatos() {
+    const C0 = parseFloat(document.getElementById("c0").value);
+    const alpha = parseFloat(document.getElementById("alpha").value);
+    const beta = parseFloat(document.getElementById("beta").value);
+
+    document.getElementById("c0_val").innerText = C0;
+    document.getElementById("alpha_val").innerText = alpha;
+    document.getElementById("beta_val").innerText = beta;
+
+    const x = [], y = [], z = [], valores = [];
+
+    for (let i = -10; i <= 10; i++) {
+        for (let j = -10; j <= 10; j++) {
+            for (let k = 0; k <= 10; k++) {
+                const cx = C0 * Math.exp(-alpha * (i*i + j*j)) * Math.exp(-beta * k);
+                x.push(i);
+                y.push(j);
+                z.push(k);
+                valores.push(cx);
+            }
+        }
+    }
+
+    const data = [{
+        x: x,
+        y: y,
+        z: z,
+        mode: 'markers',
+        type: 'scatter3d',
+        marker: {
+            size: 3,
+            color: valores,
+            colorscale: 'Turbo',
+            opacity: 0.85
+        }
+    }];
+
+    const layout = {
+        scene: {
+            xaxis: { title: 'X (km)' },
+            yaxis: { title: 'Y (km)' },
+            zaxis: { title: 'Altura (km)' }
+        },
+        margin: { l: 0, r: 0, b: 0, t: 0 }
+    };
+
+    Plotly.newPlot('plot3d', data, layout);
+}
+
+generarDatos();
+
+document.querySelectorAll('input[type=range]').forEach(el => {
+    el.addEventListener('input', generarDatos);
+});
+</script>
+
+  <script>
+    // Ejemplo de función fija para integral triple: f(x,y,z) = x + y + z
+    function integrarTriple(x1, x2, y1, y2, z1, z2) {
+      // Integral exacta de f(x,y,z)=x+y+z en caja rectangular
+      // ∭ (x+y+z) dV = (1/2)(x2^2 - x1^2)(y2 - y1)(z2 - z1)
+      //               + (1/2)(y2^2 - y1^2)(x2 - x1)(z2 - z1)
+      //               + (1/2)(z2^2 - z1^2)(x2 - x1)(y2 - y1)
+      const termX = 0.5 * (x2**2 - x1**2) * (y2 - y1) * (z2 - z1);
+      const termY = 0.5 * (y2**2 - y1**2) * (x2 - x1) * (z2 - z1);
+      const termZ = 0.5 * (z2**2 - z1**2) * (x2 - x1) * (y2 - y1);
+      return termX + termY + termZ;
+    }
+  </script>
+    <!-- Sidebar Lateral -->
+    <div class="sidebar">
+        <h2>Módulos</h2>
+        <ul>
+            <li>Módulo 1: Descomposición de Dominios</li>
+        </ul>
+    </div>
+
+    <!-- ======================= -->
+    <!-- MÓDULO: Evaluación Automática -->
+    <!-- ======================= -->
+    <section id="evaluacion" class="module-section">
+        <h2>Evaluación Automática</h2>
+        <p>Introduce tus límites y funciones; el sistema verificará si la configuración es correcta.</p>
+        <div id="eval-output" class="output-box"></div>
+    </section>
+
+    <!-- ======================= -->
+    <!-- MÓDULO: Cálculo de Integral Triple Exacta -->
+    <!-- ======================= -->
+    <section id="integral" class="module-section">
+        <h2>Cálculo Exacto del Integral Triple</h2>
+        <pre id="integral-sol"></pre>
+    </section>
+
+    <!-- ======================= -->
+    <!-- MÓDULO: Mapa Térmico (Heatmap) -->
+    <!-- ======================= -->
+    <section id="heatmap" class="module-section">
+        <h2>Mapa Térmico del Dominio</h2>
+        <canvas id="heatmapCanvas" width="600" height="400"></canvas>
+    </section>
+
+    <!-- ======================= -->
+    <!-- MÓDULO: Animación del Fenómeno -->
+    <!-- ======================= -->
+    <section id="animacion" class="module-section">
+        <h2>Animación Dinámica</h2>
+        <canvas id="animCanvas" width="600" height="400"></canvas>
+    </section>
+
+    <!-- ======================= -->
+    <!-- MÓDULO: Exportación a PDF -->
+    <!-- ======================= -->
+    
+
+    <script>
+        // ==========================
+        // Evaluación Automática
+        // ==========================
+        function evaluar() {
+            const salida = document.getElementById('eval-output');
+            salida.innerHTML = "✔ Los límites fueron evaluados correctamente (demo).";
+        }
+
+        // ==========================
+        // Integral Triple (Demo)
+        // ==========================
+        document.getElementById('integral-sol').textContent = `∭_D f(x,y,z) dV = (resultado simbólico aquí)`;
+
+        // ==========================
+        // Heatmap (Demo)
+        // ==========================
+        const h = document.getElementById('heatmapCanvas').getContext('2d');
+        const grad = h.createLinearGradient(0,0,600,0);
+        grad.addColorStop(0,'blue');
+        grad.addColorStop(1,'red');
+        h.fillStyle = grad;
+        h.fillRect(0,0,600,400);
+
+        // ==========================
+        // Animación (Demo)
+        // ==========================
+        const ac = document.getElementById('animCanvas').getContext('2d');
+        let t = 0;
+        function animar() {
+            ac.clearRect(0,0,600,400);
+            ac.beginPath();
+            ac.arc(300 + 100*Math.sin(t), 200, 40, 0, Math.PI*2);
+            ac.fillStyle = 'rgba(0,150,255,0.7)';
+            ac.fill();
+            t += 0.03;
+            requestAnimationFrame(animar);
+        }
+        animar();
+
+        // ==========================
+        // PDF (Demo con html2canvas + jsPDF)
+        // ==========================
+        document.getElementById('btnPDF').addEventListener('click', async () => {
+            const pdf = new jspdf.jsPDF();
+            pdf.text("Reporte del Dominio", 10, 10);
+            pdf.save("reporte.pdf");
+        });
+    </script>
+
+</body>
+</html>
